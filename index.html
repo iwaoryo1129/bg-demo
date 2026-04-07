@@ -3,225 +3,218 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Data Consulting - Interactive Background</title>
+<title>Sphere Background</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-
-  body {
-    background: #1c1a1a;
-    overflow: hidden;
-    font-family: 'Helvetica Neue', Arial, sans-serif;
-    cursor: default;
-  }
-
-  canvas {
-    position: fixed;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-  }
-
-  .ui { display: none; }
-
+  body { background: #1c1a1a; overflow: hidden; }
+  canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; }
 </style>
 </head>
 <body>
-
-<canvas id="bg"></canvas>
-
-<div class="ui">
-  <div class="label">Data Intelligence Consulting</div>
-  <h1>Turn Data Into<br><span>Decisive Action</span></h1>
-  <div class="tagline">Analytics · Strategy · Transformation</div>
-</div>
-
-
+<canvas id="c"></canvas>
 <script>
-const canvas = document.getElementById('bg');
+const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
+let W, H;
 
-let W, H, mouse = { x: -9999, y: -9999 };
-let nodes = [], hexes = [], time = 0;
-const GLOW_RADIUS = 220;
+// --- Rotation state ---
+let rotX = 0.3, rotY = 0;               // current rotation
+let targetX = 0.3, targetY = 0;         // target driven by mouse
+let autoY = 0;                           // slow auto spin
+
+const LAT_SEGS  = 18;   // latitude lines
+const LON_SEGS  = 26;   // longitude lines
+const RADIUS    = 0;    // set in resize
+let R = 0;
+
+// Mouse
+let mouse = { x: 0.5, y: 0.5 };  // normalized 0-1
+
+// --- 3D helpers ---
+function rotateX(p, a) {
+  const cos = Math.cos(a), sin = Math.sin(a);
+  return { x: p.x, y: p.y * cos - p.z * sin, z: p.y * sin + p.z * cos };
+}
+function rotateY(p, a) {
+  const cos = Math.cos(a), sin = Math.sin(a);
+  return { x: p.x * cos + p.z * sin, y: p.y, z: -p.x * sin + p.z * cos };
+}
+function project(p, fov, cx, cy) {
+  const z = p.z + fov;
+  const scale = fov / z;
+  return { x: cx + p.x * scale, y: cy + p.y * scale, z: p.z, scale };
+}
+
+// Generate sphere vertices on a latitude circle
+function latCircle(lat, segs, r) {
+  const pts = [];
+  const cosLat = Math.cos(lat), sinLat = Math.sin(lat);
+  for (let i = 0; i <= segs; i++) {
+    const lon = (i / segs) * Math.PI * 2;
+    pts.push({ x: r * cosLat * Math.cos(lon), y: r * sinLat, z: r * cosLat * Math.sin(lon) });
+  }
+  return pts;
+}
+
+// Generate sphere vertices on a longitude circle
+function lonCircle(lon, segs, r) {
+  const pts = [];
+  for (let i = 0; i <= segs; i++) {
+    const lat = -Math.PI / 2 + (i / segs) * Math.PI;
+    pts.push({ x: r * Math.cos(lat) * Math.cos(lon), y: r * Math.sin(lat), z: r * Math.cos(lat) * Math.sin(lon) });
+  }
+  return pts;
+}
 
 function resize() {
   W = canvas.width = window.innerWidth;
   H = canvas.height = window.innerHeight;
-  buildScene();
+  R = Math.min(W, H) * 0.32;
 }
 
-// --- Nodes (data graph) ---
-function buildScene() {
-  nodes = [];
-  const count = Math.floor((W * H) / 14000);
-  for (let i = 0; i < count; i++) {
-    nodes.push({
-      x: Math.random() * W,
-      y: Math.random() * H,
-      vx: (Math.random() - 0.5) * 0.18,
-      vy: (Math.random() - 0.5) * 0.18,
-      r: Math.random() * 1.8 + 0.6,
-      pulse: Math.random() * Math.PI * 2
-    });
+function drawLine(pts, cx, cy, fov, alpha, width, r, g, b) {
+  if (pts.length < 2) return;
+  ctx.beginPath();
+  let first = true;
+  for (const raw of pts) {
+    const p = project(rotateX(rotateY(raw, rotY), rotX), fov, cx, cy);
+    // Depth-based fade: points behind sphere are dimmer
+    const depthFade = (p.z / R) * 0.5 + 0.5; // 0(back) → 1(front)
+    if (first) { ctx.moveTo(p.x, p.y); first = false; }
+    else ctx.lineTo(p.x, p.y);
   }
+  ctx.strokeStyle = `rgba(${r},${g},${b},${alpha})`;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
 
-  // Hex grid cells for data-feel
-  hexes = [];
-  const size = 38;
-  const cols = Math.ceil(W / (size * 1.73)) + 2;
-  const rows = Math.ceil(H / (size * 1.5)) + 2;
-  for (let row = -1; row < rows; row++) {
-    for (let col = -1; col < cols; col++) {
-      const x = col * size * 1.732 + (row % 2) * size * 0.866;
-      const y = row * size * 1.5;
-      hexes.push({ x, y, size, lit: Math.random() });
+// Draw with per-segment depth fading
+function drawLineDepth(pts, cx, cy, fov) {
+  for (let i = 0; i < pts.length - 1; i++) {
+    const raw0 = pts[i], raw1 = pts[i + 1];
+    const p0 = project(rotateX(rotateY(raw0, rotY), rotX), fov, cx, cy);
+    const p1 = project(rotateX(rotateY(raw1, rotY), rotX), fov, cx, cy);
+
+    // Average z for this segment
+    const avgZ = (p0.z + p1.z) / 2;
+    const depthFade = Math.max(0, (avgZ / R) * 0.5 + 0.5); // 0=back, 1=front
+
+    // Mouse proximity to midpoint
+    const midX = (p0.x + p1.x) / 2, midY = (p0.y + p1.y) / 2;
+    const dx = midX - cx + (mouse.x - 0.5) * W;  // offset by mouse lean
+    const dy = midY - cy;
+    // Actually just use screen distance from mouse
+    const msx = mouse.x * W, msy = mouse.y * H;
+    const mdx = midX - msx, mdy = midY - msy;
+    const mdist = Math.sqrt(mdx*mdx + mdy*mdy);
+    const mProx = Math.max(0, 1 - mdist / (R * 0.7));
+
+    const baseAlpha = 0.08 + depthFade * 0.18;
+    const alpha = baseAlpha + mProx * 0.55;
+    const lineW = 0.4 + depthFade * 0.4 + mProx * 1.2;
+
+    const red   = Math.floor(160 + depthFade * 80 + mProx * 95);
+    const green = Math.floor(20  + depthFade * 10 + mProx * 40);
+    const blue  = Math.floor(10  + mProx * 10);
+
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    ctx.lineTo(p1.x, p1.y);
+    ctx.strokeStyle = `rgba(${red},${green},${blue},${alpha})`;
+    ctx.lineWidth = lineW;
+    ctx.stroke();
+  }
+}
+
+// Draw node dots at intersections
+function drawNodes(cx, cy, fov) {
+  for (let lat = 0; lat <= LAT_SEGS; lat++) {
+    const latA = -Math.PI / 2 + (lat / LAT_SEGS) * Math.PI;
+    for (let lon = 0; lon < LON_SEGS; lon++) {
+      const lonA = (lon / LON_SEGS) * Math.PI * 2;
+      const raw = {
+        x: R * Math.cos(latA) * Math.cos(lonA),
+        y: R * Math.sin(latA),
+        z: R * Math.cos(latA) * Math.sin(lonA),
+      };
+      const p = project(rotateX(rotateY(raw, rotY), rotX), fov, cx, cy);
+      const depthFade = Math.max(0, (p.z / R) * 0.5 + 0.5);
+
+      const msx = mouse.x * W, msy = mouse.y * H;
+      const mdx = p.x - msx, mdy = p.y - msy;
+      const mdist = Math.sqrt(mdx*mdx + mdy*mdy);
+      const mProx = Math.max(0, 1 - mdist / (R * 0.7));
+
+      if (depthFade < 0.1 && mProx < 0.1) continue;
+
+      const r = 0.8 + depthFade * 0.8 + mProx * 2.5;
+      const alpha = 0.15 + depthFade * 0.35 + mProx * 0.6;
+
+      if (mProx > 0.05) {
+        const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 6);
+        glow.addColorStop(0, `rgba(255,80,30,${mProx * 0.4})`);
+        glow.addColorStop(1, 'rgba(200,30,10,0)');
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r * 6, 0, Math.PI * 2);
+        ctx.fillStyle = glow;
+        ctx.fill();
+      }
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,${60 + mProx*80},${20},${alpha})`;
+      ctx.fill();
     }
   }
 }
 
-// --- Draw hex ---
-function hexPath(x, y, s) {
-  ctx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    const a = Math.PI / 180 * (60 * i - 30);
-    const px = x + s * Math.cos(a);
-    const py = y + s * Math.sin(a);
-    i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-  }
-  ctx.closePath();
-}
-
-// --- Main draw ---
 function draw() {
   ctx.clearRect(0, 0, W, H);
-
-  // Base fill
   ctx.fillStyle = '#1c1a1a';
   ctx.fillRect(0, 0, W, H);
 
-  const mx = mouse.x, my = mouse.y;
+  // Smooth rotation toward target
+  autoY += 0.0015;
+  targetX = 0.25 + (mouse.y - 0.5) * 0.45;
+  targetY = autoY + (mouse.x - 0.5) * 0.6;
+  rotX += (targetX - rotX) * 0.04;
+  rotY += (targetY - rotY) * 0.04;
 
-  // Mouse radial glow
-  const grad = ctx.createRadialGradient(mx, my, 0, mx, my, GLOW_RADIUS);
-  grad.addColorStop(0,   'rgba(255,77,77,0.10)');
-  grad.addColorStop(0.4, 'rgba(200,40,20,0.05)');
-  grad.addColorStop(1,   'rgba(0,0,0,0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, H);
+  const cx = W / 2, cy = H / 2;
+  const fov = Math.min(W, H) * 1.8;
 
-  // Hex grid
-  for (const h of hexes) {
-    const dx = h.x - mx, dy = h.y - my;
-    const dist = Math.sqrt(dx*dx + dy*dy);
-    const proximity = Math.max(0, 1 - dist / GLOW_RADIUS);
-    const baseFade = 0.025 + h.lit * 0.015;
-    const alpha = baseFade + proximity * proximity * 0.22;
+  // Outer atmosphere glow
+  const atmoR = ctx.createRadialGradient(cx, cy, R * 0.85, cx, cy, R * 1.18);
+  atmoR.addColorStop(0, 'rgba(180,30,10,0.04)');
+  atmoR.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * 1.18, 0, Math.PI * 2);
+  ctx.fillStyle = atmoR;
+  ctx.fill();
 
-    hexPath(h.x, h.y, h.size - 1.5);
-    ctx.strokeStyle = `rgba(255,77,77,${alpha})`;
-    ctx.lineWidth = 0.5 + proximity * 0.8;
-    ctx.stroke();
-
-    if (proximity > 0.6) {
-      ctx.fillStyle = `rgba(255,77,77,${(proximity - 0.6) * 0.06})`;
-      ctx.fill();
-    }
+  // Latitude lines
+  for (let i = 0; i <= LAT_SEGS; i++) {
+    const lat = -Math.PI / 2 + (i / LAT_SEGS) * Math.PI;
+    const pts = latCircle(lat, LON_SEGS * 2, R);
+    drawLineDepth(pts, cx, cy, fov);
   }
 
-  // Edges between close nodes
-  for (let i = 0; i < nodes.length; i++) {
-    const a = nodes[i];
-    for (let j = i + 1; j < nodes.length; j++) {
-      const b = nodes[j];
-      const dx = a.x - b.x, dy = a.y - b.y;
-      const d2 = dx*dx + dy*dy;
-      if (d2 > 160*160) continue;
-      const d = Math.sqrt(d2);
-      const fade = 1 - d / 160;
-
-      // proximity to mouse boosts edge glow
-      const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
-      const mdx = midX - mx, mdy = midY - my;
-      const mdist = Math.sqrt(mdx*mdx + mdy*mdy);
-      const mProx = Math.max(0, 1 - mdist / GLOW_RADIUS);
-
-      const alpha = fade * (0.06 + mProx * 0.5);
-      const r = Math.floor(255);
-      const g = Math.floor(77 - mProx * 50);
-      const bl = Math.floor(77 - mProx * 60);
-
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.strokeStyle = `rgba(${r},${g},${bl},${alpha})`;
-      ctx.lineWidth = 0.5 + mProx * 0.8;
-      ctx.stroke();
-    }
+  // Longitude lines
+  for (let i = 0; i < LON_SEGS; i++) {
+    const lon = (i / LON_SEGS) * Math.PI * 2;
+    const pts = lonCircle(lon, LAT_SEGS * 2, R);
+    drawLineDepth(pts, cx, cy, fov);
   }
 
-  // Nodes
-  for (const n of nodes) {
-    n.pulse += 0.012;
-    const dx = n.x - mx, dy = n.y - my;
-    const dist = Math.sqrt(dx*dx + dy*dy);
-    const prox = Math.max(0, 1 - dist / GLOW_RADIUS);
-    const pulseFade = 0.5 + 0.5 * Math.sin(n.pulse);
-    const r = n.r + prox * 3;
+  drawNodes(cx, cy, fov);
 
-    if (prox > 0.1) {
-      const glow = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, r * 8);
-      glow.addColorStop(0, `rgba(255,77,77,${prox * 0.5})`);
-      glow.addColorStop(1, 'rgba(255,77,77,0)');
-      ctx.beginPath();
-      ctx.arc(n.x, n.y, r * 8, 0, Math.PI * 2);
-      ctx.fillStyle = glow;
-      ctx.fill();
-    }
-
-    ctx.beginPath();
-    ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(255,77,77,${0.25 + prox * 0.75 + pulseFade * 0.1})`;
-    ctx.fill();
-
-    n.x += n.vx;
-    n.y += n.vy;
-    if (n.x < 0 || n.x > W) n.vx *= -1;
-    if (n.y < 0 || n.y > H) n.vy *= -1;
-  }
-
-  // Data stream lines (subtle vertical)
-  time += 0.004;
-  ctx.save();
-  for (let i = 0; i < 6; i++) {
-    const sx = (W * 0.1 * i + time * 30 * (i % 2 === 0 ? 1 : -1)) % (W * 1.1) - W * 0.05;
-    const dx = sx - mx, nearest = Math.abs(dx);
-    const prox = Math.max(0, 1 - nearest / 300);
-    if (prox < 0.01) continue;
-
-    const streamGrad = ctx.createLinearGradient(sx, 0, sx, H);
-    streamGrad.addColorStop(0,   'rgba(200,40,20,0)');
-    streamGrad.addColorStop(0.3, `rgba(200,40,20,${prox * 0.08})`);
-    streamGrad.addColorStop(0.7, `rgba(255,77,77,${prox * 0.06})`);
-    streamGrad.addColorStop(1,   'rgba(255,77,77,0)');
-    ctx.beginPath();
-    ctx.moveTo(sx, 0);
-    ctx.lineTo(sx, H);
-    ctx.strokeStyle = streamGrad;
-    ctx.lineWidth = 0.5 + prox * 1.5;
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  time += 0.002;
   requestAnimationFrame(draw);
 }
 
-// --- Mouse ---
 window.addEventListener('mousemove', e => {
-  mouse.x = e.clientX;
-  mouse.y = e.clientY;
+  mouse.x = e.clientX / W;
+  mouse.y = e.clientY / H;
 });
-
-
 window.addEventListener('resize', resize);
 resize();
 draw();
