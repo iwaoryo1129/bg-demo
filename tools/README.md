@@ -15,16 +15,15 @@ node tools/capture-frames.js flow-animation-5step.html 5 20 /tmp/frames
 # 2. GIF にまとめる（Pillow）
 python3 tools/build-gif.py <幅> <色数> <出力.gif> [fps] [フレーム置き場]
 python3 tools/build-gif.py 860 200 flow-animation-5step.gif 20 /tmp/frames
-python3 tools/build-gif.py 560 150 flow-animation-5step-560.gif 20 /tmp/frames
+python3 tools/build-gif.py 900 200 flow-animation-5step.gif 20 /tmp/frames
 
 # 6 番目の引数でキャンバスサイズを固定できる（他の素材と枠を揃えたいとき）。
 # 絵は歪ませず、収まるように縮小して白地の中央に置かれる
 python3 tools/build-gif.py 600 200 flow-animation-5step-600x408.gif 20 /tmp/frames 600x408
 ```
 
-5コマ版のパネルは 1431.15 × 1365.98、3コマ版は 2011.62 × 1365.98 で、
-**高さが同じ**です。つまり高さを 408px に揃えると絵の縮尺も一致します
-（3コマ版は 600×408、5コマ版は 427×408）。
+どちらのパネルも 2011.62 × 1365.98 なので、600×408 で書き出すと
+2つのアニメーションの縮尺が揃います。
 
 `build-gif.py` はループ全体から色を集めて 1 つのパレットを作るため、
 フレーム間で色がちらつきません。
