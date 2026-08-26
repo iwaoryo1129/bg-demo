@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>浸透・排出フロー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Outfit:wght@400;500;600&display=swap">
+</head>
+<body>
+<style>
+  :root{
+    --bg:#f7f9fb; --panel:#ffffff; --ink:#2f3742; --muted:#7a8794;
+    --line:#e0e7ee; --blue:#5cb4e0; --gold:#f0a415; --shadow:0 18px 50px -24px rgba(50,70,90,.45);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#14181d; --panel:#1e242b; --ink:#e9eef3; --muted:#94a1ae;
+      --line:#2c343d; --shadow:0 18px 50px -24px rgba(0,0,0,.8);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#14181d; --panel:#1e242b; --ink:#e9eef3; --muted:#94a1ae;
+    --line:#2c343d; --shadow:0 18px 50px -24px rgba(0,0,0,.8);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Noto Sans JP","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,-apple-system,sans-serif;
+    line-height:1.6; padding:clamp(16px,4vw,48px) clamp(12px,4vw,48px) 64px;
+  }
+  .wrap{max-width:980px;margin:0 auto}
+  .eyebrow{font-family:"Outfit",system-ui,sans-serif;font-size:11px;font-weight:500;letter-spacing:.22em;
+    text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+  h1{font-size:clamp(20px,2.7vw,27px);letter-spacing:.04em;margin:0 0 6px;font-weight:700}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 22px}
+  .stage{
+    background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;
+    box-shadow:var(--shadow);
+  }
+  .stage svg{display:block;width:100%;height:auto}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 0}
+  .step{
+    border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--panel);
+    transition:border-color .18s ease, box-shadow .18s ease, transform .18s ease, opacity .18s ease;
+    opacity:.5;
+  }
+  .step.on{opacity:1;border-color:color-mix(in srgb,var(--dot) 55%,var(--line));
+    box-shadow:0 6px 18px -12px var(--dot);transform:translateY(-2px)}
+  .step .n{font-family:"Outfit",system-ui,sans-serif;font-size:11px;font-weight:500;letter-spacing:.18em;
+    color:var(--muted);display:flex;align-items:center;gap:7px}
+  .step .n::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dot);opacity:.9}
+  .step .t{font-size:15px;font-weight:700;margin-top:3px}
+  .step .d{font-size:12.5px;color:var(--muted)}
+  .s1{--dot:#9ecbe8} .s2{--dot:#3fb3e8} .s3{--dot:#f0a415} .s4{--dot:#c3ccd6}
+  .bar{display:flex;align-items:center;gap:14px;margin-top:18px;flex-wrap:wrap}
+  button{
+    font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);
+    border-radius:999px;padding:8px 18px;cursor:pointer;transition:background .2s,border-color .2s;
+  }
+  button:hover{border-color:var(--muted)}
+  :focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:8px}
+  input[type=range]{flex:1;min-width:220px;accent-color:var(--blue);height:22px}
+  .time{font-family:"Outfit",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--muted);
+    font-size:13px;min-width:96px;text-align:right}
+  .note{color:var(--muted);font-size:12.5px;margin-top:18px}
+  @media (max-width:720px){ .steps{grid-template-columns:repeat(2,1fr)} }
+</style>
+
+<div class="wrap">
+  <p class="eyebrow">Uptake and clearance</p>
+  <h1>浸透・排出フロー</h1>
+  <p class="sub">添付イラスト（塗布 → 浸透 → 結合 → 排出）を 1 シーンの連続モーションにしたものです。</p>
+
+  <div class="stage">
+    <svg id="scene" viewBox="0 0 1431.15 1365.98" xmlns="http://www.w3.org/2000/svg" role="img"
+         aria-label="肌の断面図で、塗布された成分が浸透し、内部の粒子と結合して大きくなり、最後に排出されるアニメーション">
+      <defs>
+        <radialGradient id="gold" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stop-color="#fff000"/>
+          <stop offset=".17" stop-color="#fde800"/>
+          <stop offset=".42" stop-color="#fbd400"/>
+          <stop offset=".72" stop-color="#f6b300"/>
+          <stop offset="1" stop-color="#f18e00"/>
+        </radialGradient>
+        <radialGradient id="bubble" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stop-color="#fff"/>
+          <stop offset=".1" stop-color="#f7fcfe"/>
+          <stop offset=".24" stop-color="#e3f6fc"/>
+          <stop offset=".42" stop-color="#c1ecfa"/>
+          <stop offset=".61" stop-color="#93ddf6"/>
+          <stop offset=".83" stop-color="#58cbf2"/>
+          <stop offset="1" stop-color="#24bbee"/>
+        </radialGradient>
+      </defs>
+
+      <rect x="0" y="0" width="1431.15" height="1365.98" fill="#ffffff"/>
+
+      <g id="cells" fill="#fdf3ed">
+      <path d="M49.14,859.88c0,33.68-51.14,61.23-113.63,61.23h-198.35c-62.5,0-113.63-27.56-113.63-61.23s51.14-61.23,113.63-61.23H-64.49c62.5,0,113.63,27.56,113.63,61.23Z"/>
+      <path d="M563.95,859.88c0,33.68-51.14,61.23-113.63,61.23h-198.26c-62.5,0-113.63-27.56-113.63-61.23s51.14-61.23,113.63-61.23h198.26c62.5,0,113.63,27.56,113.63,61.23Z"/>
+      <path d="M1077.11,831.92c4.42,33.39-42.65,67.42-104.61,75.63l-196.68,26.06c-61.96,8.21-116.27-12.39-120.69-45.78-4.42-33.39,42.65-67.42,104.61-75.63l196.68-26.06c61.96-8.21,116.27,12.39,120.69,45.78Z"/>
+      <path d="M1593.87,859.88c0,33.68-51.14,61.23-113.63,61.23h-198.36c-62.5,0-113.63-27.56-113.63-61.23s51.14-61.23,113.63-61.23h198.36c62.5,0,113.63,27.56,113.63,61.23Z"/>
+      <path d="M2108.77,859.88c0,33.68-51.14,61.23-113.63,61.23h-198.45c-62.5,0-113.63-27.56-113.63-61.23s51.14-61.23,113.63-61.23h198.45c62.5,0,113.63,27.56,113.63,61.23Z"/>
+      <path d="M2623.63,859.88c0,33.68-51.14,61.23-113.63,61.23h-198.26c-62.5,0-113.63-27.56-113.63-61.23s51.14-61.23,113.63-61.23h198.26c62.5,0,113.63,27.56,113.63,61.23Z"/>
+      <path d="M49.14,1193.47c0,33.68-51.14,61.23-113.63,61.23h-198.35c-62.5,0-113.63-27.56-113.63-61.23s51.14-61.23,113.63-61.23H-64.49c62.5,0,113.63,27.56,113.63,61.23Z"/>
+      <path d="M562.8,1171.39c3.5,33.5-44.5,66.21-106.66,72.7l-197.19,20.58c-62.16,6.49-115.88-15.61-119.38-49.11-3.5-33.5,44.5-66.21,106.66-72.7l197.19-20.58c62.16-6.49,115.88,15.61,119.38,49.11Z"/>
+      <path d="M1078.96,1193.47c0,33.68-51.14,61.23-113.63,61.23h-198.4c-62.5,0-113.63-27.56-113.63-61.23s51.14-61.23,113.63-61.23h198.4c62.5,0,113.63,27.56,113.63,61.23Z"/>
+      <path d="M1592.07,1165.92c4.36,33.4-42.78,67.34-104.75,75.43l-196.69,25.69c-61.97,8.09-116.25-12.61-120.61-46-4.36-33.4,42.78-67.34,104.75-75.43l196.69-25.69c61.97-8.09,116.25,12.61,120.61,46Z"/>
+      <path d="M2108.77,1193.47c0,33.68-51.14,61.23-113.63,61.23h-198.45c-62.5,0-113.63-27.56-113.63-61.23s51.14-61.23,113.63-61.23h198.45c62.5,0,113.63,27.56,113.63,61.23Z"/>
+      <path d="M2623.63,1193.47c0,33.68-51.14,61.23-113.63,61.23h-198.26c-62.5,0-113.63-27.56-113.63-61.23s51.14-61.23,113.63-61.23h198.26c62.5,0,113.63,27.56,113.63,61.23Z"/>
+      <path d="M261.9,1030.94c0,33.67-51.14,61.21-113.63,61.21H-50.18c-62.5,0-113.63-27.54-113.63-61.21s51.14-61.21,113.63-61.21h198.45c62.5,0,113.63,27.54,113.63,61.21Z"/>
+      <path d="M776.81,1030.94c0,33.67-51.14,61.21-113.63,61.21h-198.4c-62.5,0-113.63-27.54-113.63-61.21s51.14-61.21,113.63-61.21h198.4c62.5,0,113.63,27.54,113.63,61.21Z"/>
+      <path d="M1291.05,1012.96c2.84,33.55-45.78,65.31-108.06,70.59l-197.64,16.76c-62.28,5.28-115.56-17.84-118.4-51.39-2.84-33.55,45.78-65.31,108.06-70.59l197.64-16.76c62.28-5.28,115.56,17.84,118.4,51.39Z"/>
+      <path d="M1806.58,1030.94c0,33.67-51.14,61.21-113.63,61.21h-198.35c-62.5,0-113.63-27.54-113.63-61.21s51.14-61.21,113.63-61.21h198.35c62.5,0,113.63,27.54,113.63,61.21Z"/>
+      <path d="M2321.49,1030.94c0,33.67-51.14,61.21-113.63,61.21h-198.21c-62.5,0-113.63-27.54-113.63-61.21s51.14-61.21,113.63-61.21h198.21c62.5,0,113.63,27.54,113.63,61.21Z"/>
+      <path d="M261.9,1364.52c0,33.67-51.14,61.21-113.63,61.21H-50.18c-62.5,0-113.63-27.54-113.63-61.21s51.14-61.21,113.63-61.21h198.45c62.5,0,113.63,27.54,113.63,61.21Z"/>
+      <path d="M776,1383.14c-2.94,33.54-56.29,56.5-118.55,51.04l-197.64-17.35c-62.26-5.47-110.79-37.38-107.84-70.92,2.94-33.54,56.29-56.5,118.55-51.04l197.64,17.35c62.26,5.47,110.79,37.38,107.84,70.92Z"/>
+      <path d="M1291.81,1364.52c0,33.67-51.14,61.21-113.63,61.21h-198.35c-62.5,0-113.63-27.54-113.63-61.21s51.14-61.21,113.63-61.21h198.35c62.5,0,113.63,27.54,113.63,61.21Z"/>
+      <path d="M1806.58,1364.52c0,33.67-51.14,61.21-113.63,61.21h-198.35c-62.5,0-113.63-27.54-113.63-61.21s51.14-61.21,113.63-61.21h198.35c62.5,0,113.63,27.54,113.63,61.21Z"/>
+      <path d="M2321.49,1364.52c0,33.67-51.14,61.21-113.63,61.21h-198.21c-62.5,0-113.63-27.54-113.63-61.21s51.14-61.21,113.63-61.21h198.21c62.5,0,113.63,27.54,113.63,61.21Z"/>
+      <path d="M48.53,542.42c-2.55,33.58-55.63,57.18-117.95,52.44l-197.78-15.04c-62.32-4.74-111.22-36.09-108.66-69.67,2.55-33.58,55.63-57.18,117.95-52.44l197.78,15.04c62.32,4.74,111.22,36.09,108.66,69.67Z"/>
+      <path d="M563.07,545.66c-3.07,33.54-56.5,56.32-118.74,50.63l-197.44-18.06c-62.24-5.69-110.65-37.79-107.58-71.33,3.07-33.54,56.5-56.32,118.74-50.63l197.44,18.06c62.24,5.69,110.65,37.79,107.58,71.33Z"/>
+      <path d="M1078.96,526.29c0,33.68-51.14,61.23-113.63,61.23h-198.4c-62.5,0-113.63-27.56-113.63-61.23s51.14-61.23,113.63-61.23h198.4c62.5,0,113.63,27.56,113.63,61.23Z"/>
+      <path d="M1593.87,526.29c0,33.68-51.14,61.23-113.63,61.23h-198.36c-62.5,0-113.63-27.56-113.63-61.23s51.14-61.23,113.63-61.23h198.36c62.5,0,113.63,27.56,113.63,61.23Z"/>
+      <path d="M2108.77,526.29c0,33.68-51.14,61.23-113.63,61.23h-198.45c-62.5,0-113.63-27.56-113.63-61.23s51.14-61.23,113.63-61.23h198.45c62.5,0,113.63,27.56,113.63,61.23Z"/>
+      <path d="M2623.63,526.29c0,33.68-51.14,61.23-113.63,61.23h-198.26c-62.5,0-113.63-27.56-113.63-61.23s51.14-61.23,113.63-61.23h198.26c62.5,0,113.63,27.56,113.63,61.23Z"/>
+      <path d="M260.99,717.01c-3.11,33.52-56.57,56.23-118.8,50.45l-197.6-18.33c-62.23-5.77-110.6-37.92-107.49-71.44,3.11-33.52,56.57-56.23,118.8-50.45l197.6,18.33c62.23,5.77,110.6,37.92,107.49,71.44Z"/>
+      <path d="M772.45,740.21c-6.78,32.98-62.42,49.66-123.63,37.07l-194.34-39.96c-61.22-12.59-105.76-49.87-98.98-82.84,6.78-32.98,62.42-49.66,123.63-37.07l194.34,39.96c61.22,12.59,105.76,49.87,98.98,82.84Z"/>
+      <path d="M1291.81,697.35c0,33.67-51.14,61.21-113.63,61.21h-198.35c-62.5,0-113.63-27.54-113.63-61.21s51.14-61.21,113.63-61.21h198.35c62.5,0,113.63,27.54,113.63,61.21Z"/>
+      <path d="M1805.18,673c3.85,33.44-43.8,66.66-105.88,73.81l-197.05,22.7c-62.09,7.15-116.04-14.36-119.89-47.81-3.85-33.44,43.8-66.66,105.88-73.81l197.05-22.7c62.09-7.15,116.04,14.36,119.89,47.81Z"/>
+      <path d="M2321.49,697.35c0,33.67-51.14,61.21-113.63,61.21h-198.21c-62.5,0-113.63-27.54-113.63-61.21s51.14-61.21,113.63-61.21h198.21c62.5,0,113.63,27.54,113.63,61.21Z"/>
+      <path d="M261.9,363.76c0,33.67-51.14,61.21-113.63,61.21H-50.18c-62.5,0-113.63-27.54-113.63-61.21s51.14-61.21,113.63-61.21h198.45c62.5,0,113.63,27.54,113.63,61.21Z"/>
+      <path d="M776.15,380.58c-2.66,33.56-55.81,56.98-118.11,52.04l-197.78-15.67c-62.3-4.94-111.1-36.43-108.44-69.99,2.66-33.56,55.81-56.98,118.11-52.04l197.78,15.67c62.3,4.94,111.1,36.43,108.44,69.99Z"/>
+      <path d="M1290.37,388.5c-3.91,33.44-57.9,54.85-119.98,47.59l-197.01-23.05c-62.08-7.26-109.66-40.57-105.75-74,3.91-33.44,57.9-54.85,119.98-47.59l197.01,23.05c62.08,7.26,109.66,40.57,105.75,74Z"/>
+      <path d="M1806.58,363.76c0,33.67-51.14,61.21-113.63,61.21h-198.35c-62.5,0-113.63-27.54-113.63-61.21s51.14-61.21,113.63-61.21h198.35c62.5,0,113.63,27.54,113.63,61.21Z"/>
+      <path d="M2321.49,363.76c0,33.67-51.14,61.21-113.63,61.21h-198.21c-62.5,0-113.63-27.54-113.63-61.21s51.14-61.21,113.63-61.21h198.21c62.5,0,113.63,27.54,113.63,61.21Z"/>
+      </g>
+
+      <g id="spheres"></g>
+      <g id="bubbles"></g>
+
+      <g id="skin" fill="#fad7b1">
+        <rect id="band" x="-324.47" y="200.3" width="2077.18" height="78.29"/>
+        <g id="crest">
+      <path d="M-322.55,179.64c40.93-23.53,45.3,2.08,92.5,2.08s47.21-1.53,94.41-1.53,47.21-7.92,94.41-7.92,47.21,11.53,94.42,11.53,47.21-5.39,94.42-5.39,47.21-12.07,94.41-12.07,47.21.36,94.42.36,47.21,18.64,94.42,18.64,47.21.5,94.42.5,47.21-11.73,94.42-11.73,47.21,11.42,94.42,11.42,47.21-12.58,94.41-12.58,47.21-3.65,94.42-3.65,47.21,8.74,94.42,8.74,47.21-8.48,94.42-8.48,47.21,9.9,94.42,9.9,47.21-3.63,94.42-3.63,47.21-5.77,94.42-5.77,47.21,2.47,94.42,2.47,47.21,11.35,94.42,11.35,47.21-2.57,94.43-2.57,54.21-29.79,95.14-6.27c23.53,13.52,25.68,46.99,2.15,60.52-40.93,23.53-50.08-2.27-97.29-2.27-47.21,0-47.21-6.58-94.41-6.58s-47.21,3.79-94.41,3.79-47.21-6.32-94.42-6.32c-47.21,0-47.21,15.99-94.42,15.99-47.21,0-47.21-7.69-94.41-7.69-47.21,0-47.21-11.59-94.42-11.59-47.21,0-47.21,18.62-94.42,18.62-47.21,0-47.21-3.42-94.42-3.42s-47.21-15.32-94.42-15.32c-47.21,0-47.21,12.26-94.42,12.26-47.21,0-47.21,7.63-94.41,7.63-47.21,0-47.21-1.59-94.42-1.59-47.21,0-47.21-10.46-94.42-10.46-47.21,0-47.21,1.37-94.42,1.37-47.21,0-47.21-3.99-94.42-3.99s-47.21-3.75-94.42-3.75c-47.21,0-47.21,10.47-94.42,10.47-47.21,0-47.21-6.23-94.42-6.23-47.21,0-47.21,8.96-94.42,8.96-47.21,0-47.21-14.7-94.43-14.7-47.21,0-51.5,30.55-96.44,16.06-26.91-8.68-19.6-43.66,3.92-57.18Z"/>
+        </g>
+      </g>
+
+      <rect id="gel" x="-178.14" y="97.47" width="0" height="98.03" rx="49.02" fill="#b5d6ed"/>
+    </svg>
+  </div>
+
+  <div class="steps">
+    <div class="step s1"><div class="n">STEP 1</div><div class="t">塗布</div><div class="d">肌表面に広がる</div></div>
+    <div class="step s2"><div class="n">STEP 2</div><div class="t">浸透</div><div class="d">角層を越えて内部へ届く</div></div>
+    <div class="step s3"><div class="n">STEP 3</div><div class="t">結合</div><div class="d">内部の粒子を取り込む</div></div>
+    <div class="step s4"><div class="n">STEP 4</div><div class="t">排出</div><div class="d">まとめて運び出される</div></div>
+  </div>
+
+  <div class="bar">
+    <button id="play">一時停止</button>
+    <button id="replay">最初から</button>
+    <input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="再生位置">
+    <span class="time" id="time">0.00 / 6.00s</span>
+  </div>
+
+  <p class="note">ループ再生（6秒）。スライダーで任意の位置にスクラブできます。</p>
+</div>
+
+<script>
+(function(){
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const DUR = 6.0;
+
+  const SPHERES = [{"x0": 505.4, "y0": 724.0, "r0": 105.1, "x1": 580.4, "y1": 764.3, "r1": 137.3, "new": 0}, {"x0": 227.2, "y0": 988.3, "r0": 105.1, "x1": 243.6, "y1": 979.0, "r1": 131.1, "new": 0}, {"x0": 827.7, "y0": 468.5, "r0": 105.1, "x1": 829.4, "y1": 468.5, "r1": 133.0, "new": 0}, {"x0": 1140.8, "y0": 595.2, "r0": 105.1, "x1": 1142.5, "y1": 595.2, "r1": 152.8, "new": 0}, {"x0": 1290.4, "y0": 983.6, "r0": 105.1, "x1": 1170.2, "y1": 1042.8, "r1": 82.4, "new": 0}, {"x0": 722.6, "y0": 996.0, "r0": 105.1, "x1": 813.0, "y1": 1039.3, "r1": 146.5, "new": 0}, {"x0": 183.2, "y0": 517.7, "r0": 105.1, "x1": 185.0, "y1": 517.7, "r1": 131.1, "new": 0}, {"x0": 432.4, "y0": 476.1, "r0": 0, "x1": 432.4, "y1": 476.1, "r1": 82.4, "new": 1}, {"x0": 457.8, "y0": 1097.9, "r0": 0, "x1": 457.8, "y1": 1097.9, "r1": 82.4, "new": 1}, {"x0": 947.6, "y0": 805.0, "r0": 0, "x1": 947.6, "y1": 805.0, "r1": 82.4, "new": 1}];   // {x0,y0,r0 -> x1,y1,r1}, new:1 = only exists after the merge
+  const BUBBLES = [{"x": 198.3, "y": 1178.5, "r": 52.5}, {"x": 860.2, "y": 678.7, "r": 52.5}, {"x": 1088.2, "y": 1073.4, "r": 52.5}, {"x": 653.4, "y": 1231.0, "r": 52.5}, {"x": 471.8, "y": 412.6, "r": 52.5}, {"x": 170.7, "y": 788.5, "r": 52.5}, {"x": 1035.7, "y": 878.5, "r": 26.3}, {"x": 1244.6, "y": 415.8, "r": 26.3}, {"x": 687.6, "y": 569.4, "r": 26.3}, {"x": 333.4, "y": 948.2, "r": 26.3}, {"x": 415.3, "y": 1148.8, "r": 26.3}, {"x": 962.0, "y": 1292.2, "r": 26.3}, {"x": 1301.9, "y": 1273.7, "r": 26.3}, {"x": 869.8, "y": 338.0, "r": 26.3}, {"x": 818.7, "y": 794.6, "r": 26.3}, {"x": 852.1, "y": 1127.0, "r": 26.3}, {"x": 790.0, "y": 1318.8, "r": 26.3}, {"x": 665.9, "y": 817.7, "r": 18.4}, {"x": 366.5, "y": 639.0, "r": 18.4}, {"x": 672.5, "y": 430.4, "r": 18.4}, {"x": 1276.0, "y": 700.2, "r": 18.4}, {"x": 511.1, "y": 1033.9, "r": 18.4}, {"x": 1064.7, "y": 366.4, "r": 18.4}, {"x": 221.9, "y": 369.2, "r": 18.4}, {"x": 711.4, "y": 714.1, "r": 18.4}, {"x": 1214.8, "y": 855.9, "r": 18.4}];
+
+  const gel     = document.getElementById("gel");
+  const band    = document.getElementById("band");
+  const crest   = document.getElementById("crest");
+  const sLayer  = document.getElementById("spheres");
+  const bLayer  = document.getElementById("bubbles");
+  const steps   = [...document.querySelectorAll(".step")];
+
+  // --- easing -------------------------------------------------------------
+  const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  const seg = (t,a,b) => clamp01((t-a)/(b-a));
+  const outCubic = t => 1 - Math.pow(1-t,3);
+  const inCubic = t => t*t*t;
+  const inOutCubic = t => t<.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2;
+  const outBack = t => { const c=1.3; return 1 + (c+1)*Math.pow(t-1,3) + c*Math.pow(t-1,2); };
+  const mix = (a,b,t) => a + (b-a)*t;
+  const rnd = (i,s) => { const v = Math.sin((i+1)*12.9898 + s*78.233) * 43758.5453; return v - Math.floor(v); };
+
+  // --- build nodes --------------------------------------------------------
+  const spheres = SPHERES.map((s,i) => {
+    const g = document.createElementNS(SVGNS,"g");
+    g.style.mixBlendMode = "multiply";
+    const c = document.createElementNS(SVGNS,"circle");
+    c.setAttribute("r","1"); c.setAttribute("fill","url(#gold)");
+    g.appendChild(c); sLayer.appendChild(g);
+    // the spheres hold still like they do in the artwork; only the bubbles drift
+    return { ...s, g, c,
+      growAt: 3.15 + rnd(i,2) * 0.45,
+      clearAt: 4.45 + rnd(i,4) * 0.45 };
+  });
+
+  // every bubble is drawn to the sphere it is nearest to, and disappears into it
+  const bubbles = BUBBLES.map((b,i) => {
+    const g = document.createElementNS(SVGNS,"g");
+    g.setAttribute("opacity","0");
+    const c = document.createElementNS(SVGNS,"circle");
+    c.setAttribute("r", b.r); c.setAttribute("fill","url(#bubble)");
+    g.appendChild(c); bLayer.appendChild(g);
+    let best = 0, bd = Infinity;
+    spheres.forEach((s,j) => {
+      const d = (b.x-s.x1)**2 + (b.y-s.y1)**2;
+      if (d < bd){ bd = d; best = j; }
+    });
+    return { ...b, g, target: spheres[best],
+      startX: b.x + (rnd(i,1)-0.5) * 200,
+      delay: rnd(i,3) * 0.55,
+      mergeAt: 3.10 + rnd(i,5) * 0.45,
+      phase: rnd(i,7) * Math.PI * 2,
+      wob: 3.2 + rnd(i,11) * 2.4,
+      amp: 4 + rnd(i,13) * 8 };
+  });
+
+  // --- timeline (6.0s loop) -----------------------------------------------
+  // 0.15-1.05 gel spreads | 1.10-1.70 it soaks in
+  // 1.25-2.60 bubbles reach the dermis | 3.10-4.20 they merge, spheres swell
+  // 4.45-5.50 everything is carried out | 5.75-6.00 the starting state returns
+  function render(t){
+    // STEP 1 : the gel spreads across the surface
+    const spread = outCubic(seg(t, 0.15, 1.05));
+    const absorb = inOutCubic(seg(t, 1.10, 1.70));
+    const gelH = mix(98.03, 5, absorb);
+    gel.setAttribute("width", mix(mix(60, 1031, spread), 1105, absorb).toFixed(2));
+    gel.setAttribute("height", gelH.toFixed(2));
+    gel.setAttribute("y", mix(97.47, 214, absorb).toFixed(2));
+    gel.setAttribute("rx", Math.min(49.02, gelH/2).toFixed(2));
+    gel.setAttribute("opacity", ((spread > 0 ? 1 : 0) * (1 - clamp01((absorb - 0.5) / 0.5))).toFixed(3));
+
+    // STEP 3 : as the spheres swell the surface layer thickens and smooths out
+    const thick = inOutCubic(seg(t, 3.30, 4.15)) * (1 - inOutCubic(seg(t, 5.72, 5.97)));
+    const bandY = mix(200.3, 176.34, thick);
+    band.setAttribute("y", bandY.toFixed(2));
+    band.setAttribute("height", (278.59 - bandY).toFixed(2));
+    crest.setAttribute("opacity", (1 - thick).toFixed(3));
+
+    // spheres
+    const reset = outCubic(seg(t, 5.75, 5.98));
+    for (const s of spheres){
+      const grow = inOutCubic(seg(t, s.growAt, s.growAt + 0.75));
+      const clear = inCubic(seg(t, s.clearAt, s.clearAt + 0.60));
+
+      let x = mix(s.x0, s.x1, grow), y = mix(s.y0, s.y1, grow);
+      let r = mix(s.r0, s.r1, s.new ? outBack(grow) : grow);
+      let op = (s.new ? clamp01((t - s.growAt) / 0.3) : 1) * (1 - clear);
+      let lift = -150 * clear;
+      let sc = mix(1, 0.15, clear);
+
+      if (reset > 0 && !s.new){          // loop: the starting spheres come back
+        x = s.x0; y = s.y0; r = s.r0; lift = 0;
+        op = reset; sc = mix(0.8, 1, reset);
+      }
+      s.c.setAttribute("r", Math.max(0.01, r * sc).toFixed(2));
+      s.g.setAttribute("transform", `translate(${x.toFixed(2)},${(y + lift).toFixed(2)})`);
+      s.g.setAttribute("opacity", op.toFixed(3));
+    }
+
+    // bubbles
+    for (const b of bubbles){
+      const t0 = 1.25 + b.delay;
+      const sink = outCubic(seg(t, t0, t0 + 0.8));
+      if (sink <= 0){ b.g.setAttribute("opacity","0"); continue; }
+      const merge = inOutCubic(seg(t, b.mergeAt, b.mergeAt + 0.55));
+      const settled = clamp01((t - (t0 + 0.8)) / 0.25) * (1 - merge);
+      const wob = b.amp * settled;
+
+      const rest = { x: mix(b.startX, b.x, inOutCubic(sink)), y: mix(250, b.y, sink) };
+      const x = mix(rest.x, b.target.x1, merge) + Math.sin(t * b.wob + b.phase) * wob;
+      const y = mix(rest.y, b.target.y1, merge) + Math.cos(t * b.wob * 0.8 + b.phase) * wob * 0.7;
+      const sc = mix(mix(0.3, 1, outBack(clamp01(sink * 1.05))), 0.1, merge);
+
+      b.g.setAttribute("transform", `translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${sc.toFixed(3)})`);
+      b.g.setAttribute("opacity", (0.7 * clamp01((t - t0) / 0.15) * (1 - merge)).toFixed(3));
+    }
+
+    const active = t < 1.10 ? 0 : t < 3.05 ? 1 : t < 4.40 ? 2 : 3;
+    steps.forEach((el,i) => el.classList.toggle("on", i === active));
+  }
+
+  // --- playback -----------------------------------------------------------
+  let t = 0, playing = true, last = null;
+  const seek = document.getElementById("seek");
+  const timeEl = document.getElementById("time");
+  const playBtn = document.getElementById("play");
+
+  function frame(now){
+    if (last === null) last = now;
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    if (playing){ t = (t + dt) % DUR; sync(); }
+    requestAnimationFrame(frame);
+  }
+  function sync(){
+    render(t);
+    seek.value = Math.round(t / DUR * 1000);
+    timeEl.textContent = t.toFixed(2) + " / " + DUR.toFixed(2) + "s";
+  }
+
+  seek.addEventListener("input", () => { t = seek.value / 1000 * DUR; sync(); });
+  playBtn.addEventListener("click", () => {
+    playing = !playing;
+    playBtn.textContent = playing ? "一時停止" : "再生";
+  });
+  document.getElementById("replay").addEventListener("click", () => {
+    t = 0; playing = true; playBtn.textContent = "一時停止"; sync();
+  });
+
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches){
+    playing = false; playBtn.textContent = "再生"; t = 4.35;
+  }
+  sync();
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>
