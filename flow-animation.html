@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>浸透フロー アニメーション</title>
+</head>
+<body>
+<style>
+  :root{
+    --bg:#faf7f4; --panel:#ffffff; --ink:#3b3330; --muted:#8a7d75;
+    --line:#e8ded6; --accent:#9fbf5c; --gold:#f0a415; --shadow:0 18px 50px -24px rgba(90,70,50,.45);
+  }
+  :root:not([data-theme="light"]){}
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#17141a; --panel:#211d24; --ink:#f0e9e4; --muted:#a89c95;
+      --line:#352e3a; --shadow:0 18px 50px -24px rgba(0,0,0,.8);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#17141a; --panel:#211d24; --ink:#f0e9e4; --muted:#a89c95;
+    --line:#352e3a; --shadow:0 18px 50px -24px rgba(0,0,0,.8);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",system-ui,-apple-system,"Segoe UI",sans-serif;
+    line-height:1.6; padding:clamp(16px,4vw,48px) clamp(12px,4vw,48px) 64px;
+  }
+  .wrap{max-width:1120px;margin:0 auto}
+  h1{font-size:clamp(19px,2.6vw,26px);letter-spacing:.02em;margin:0 0 6px;font-weight:700}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 22px}
+  .stage{
+    background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;
+    box-shadow:var(--shadow); position:relative;
+  }
+  .stage svg{display:block;width:100%;height:auto}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 0}
+  .step{
+    border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--panel);
+    transition:border-color .35s ease, box-shadow .35s ease, transform .35s ease, opacity .35s ease;
+    opacity:.55;
+  }
+  .step.on{opacity:1;border-color:color-mix(in srgb,var(--dot) 55%,var(--line));box-shadow:0 6px 18px -12px var(--dot);transform:translateY(-2px)}
+  .step .n{font-size:11px;letter-spacing:.16em;color:var(--muted);display:flex;align-items:center;gap:7px}
+  .step .n::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dot);opacity:.85}
+  .step .t{font-size:15px;font-weight:700;margin-top:3px}
+  .step .d{font-size:12.5px;color:var(--muted)}
+  .s1{--dot:#c9d693} .s2{--dot:#a8c76a} .s3{--dot:#f0a415}
+  .bar{display:flex;align-items:center;gap:14px;margin-top:18px;flex-wrap:wrap}
+  button{
+    font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);
+    border-radius:999px;padding:8px 18px;cursor:pointer;transition:background .2s,border-color .2s;
+  }
+  button:hover{border-color:var(--muted)}
+  input[type=range]{flex:1;min-width:220px;accent-color:var(--gold);height:22px}
+  .time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;min-width:86px;text-align:right}
+  .note{color:var(--muted);font-size:12.5px;margin-top:18px}
+  @media (max-width:640px){ .steps{grid-template-columns:1fr} }
+</style>
+
+<div class="wrap">
+  <h1>浸透フロー アニメーション</h1>
+  <p class="sub">添付イラスト（塗布 → 浸透 → 反応）を 1 シーンの連続モーションにしたものです。</p>
+
+  <div class="stage">
+    <svg id="scene" viewBox="0 0 2011.62 1365.98" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="肌の断面図で、塗布された成分が浸透し、金色の粒子へ変化するアニメーション">
+      <defs>
+        <radialGradient id="gold" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stop-color="#fff000"/>
+          <stop offset=".17" stop-color="#fde800"/>
+          <stop offset=".42" stop-color="#fbd400"/>
+          <stop offset=".72" stop-color="#f6b300"/>
+          <stop offset="1" stop-color="#f18e00"/>
+        </radialGradient>
+        <clipPath id="skinClip">
+          <rect x="0" y="0" width="2011.62" height="279.48"/>
+        </clipPath>
+        <radialGradient id="flash" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stop-color="#ffe680" stop-opacity=".85"/>
+          <stop offset=".55" stop-color="#fbd400" stop-opacity=".35"/>
+          <stop offset="1" stop-color="#f18e00" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <rect x="0" y="0" width="2011.62" height="1365.98" fill="#ffffff"/>
+
+      <g id="cells" fill="#fdf3ed">
+      <path d="M298.35,819.99c6.31,33.08-38.75,69.73-100.14,81.45L3.37,938.62c-61.39,11.72-116.79-5.77-123.1-38.85-6.31-33.08,38.75-69.73,100.14-81.45l194.84-37.18c61.39-11.72,116.79,5.77,123.1,38.85Z"/>
+      <path d="M816.56,847.32c1.99,33.62-47.43,64.15-109.82,67.83l-197.92,11.7c-62.39,3.69-115.06-20.8-117.05-54.42-1.99-33.62,47.43-64.15,109.82-67.83l197.92-11.7c62.39-3.69,115.06,20.8,117.05,54.42Z"/>
+      <path d="M1330.27,833.32c4.2,33.42-43.09,67.14-105.1,74.94l-196.85,24.76c-62.01,7.8-116.18-13.16-120.39-46.57-4.2-33.42,43.09-67.14,105.1-74.94l196.85-24.76c62.01-7.8,116.18,13.16,120.39,46.57Z"/>
+      <path d="M1846.64,869.18c-1.47,33.65-53.76,58.94-116.2,56.21l-198.17-8.67c-62.44-2.73-112.32-32.49-110.85-66.14,1.47-33.65,53.76-58.94,116.2-56.21l198.17,8.67c62.44,2.73,112.32,32.49,110.85,66.14Z"/>
+      <path d="M2359.88,831.68c4.46,33.38-42.57,67.47-104.52,75.75l-196.7,26.29c-61.95,8.28-116.28-12.26-120.74-45.64-4.46-33.38,42.57-67.47,104.52-75.75l196.7-26.29c61.95-8.28,116.28,12.26,120.74,45.64Z"/>
+      <path d="M2876.61,859.88c0,33.68-51.14,61.23-113.63,61.23h-198.26c-62.5,0-113.63-27.56-113.63-61.23s51.14-61.23,113.63-61.23h198.26c62.5,0,113.63,27.56,113.63,61.23Z"/>
+      <path d="M302.09,1197.21c-.59,33.67-52.2,60.33-114.69,59.23l-198.32-3.49c-62.49-1.1-113.13-29.55-112.54-63.22.59-33.67,52.2-60.33,114.69-59.23l198.32,3.49c62.49,1.1,113.13,29.55,112.54,63.22Z"/>
+      <path d="M813.99,1158.21c5.58,33.21-40.28,68.86-101.91,79.22l-195.52,32.86c-61.63,10.36-116.63-8.34-122.21-41.55-5.58-33.21,40.28-68.86,101.91-79.22l195.52-32.86c61.63-10.36,116.63,8.34,122.21,41.55Z"/>
+      <path d="M1331.38,1208.8c-2.43,33.59-55.41,57.39-117.75,52.89l-197.89-14.29c-62.34-4.5-111.35-35.67-108.93-69.26,2.43-33.59,55.41-57.39,117.75-52.89l197.89,14.29c62.34,4.5,111.35,35.67,108.93,69.26Z"/>
+      <path d="M1845.4,1218.28c-3.92,33.45-57.92,54.86-120,47.57l-197.01-23.12c-62.07-7.28-109.65-40.61-105.72-74.06,3.92-33.45,57.92-54.86,120-47.57l197.01,23.12c62.07,7.28,109.65,40.61,105.72,74.06Z"/>
+      <path d="M2361.32,1179.85c2.16,33.61-47.11,64.38-109.48,68.38l-198.04,12.7c-62.37,4-115.17-20.23-117.32-53.84-2.16-33.61,47.11-64.38,109.48-68.38l198.04-12.7c62.37-4,115.17,20.23,117.32,53.84Z"/>
+      <path d="M2876.61,1193.47c0,33.68-51.14,61.23-113.63,61.23h-198.26c-62.5,0-113.63-27.56-113.63-61.23s51.14-61.23,113.63-61.23h198.26c62.5,0,113.63,27.56,113.63,61.23Z"/>
+      <path d="M514.86,1028.2c.43,33.66-50.34,61.86-112.84,62.67l-198.43,2.56c-62.49.8-113.98-26.08-114.41-59.74-.43-33.66,50.34-61.86,112.84-62.67l198.43-2.56c62.49-.8,113.98,26.08,114.41,59.74Z"/>
+      <path d="M1029.13,1014.2c2.65,33.56-46.16,65.04-108.47,69.96l-197.79,15.61c-62.31,4.92-115.45-18.52-118.1-52.08-2.65-33.56,46.16-65.04,108.47-69.96l197.79-15.61c62.31-4.92,115.45,18.52,118.1,52.08Z"/>
+      <path d="M1543.13,1057.51c-4.2,33.4-58.38,54.35-120.39,46.54l-196.8-24.76c-62.01-7.8-109.31-41.52-105.1-74.92,4.2-33.4,58.38-54.35,120.39-46.54l196.8,24.76c62.01,7.8,109.31,41.52,105.1,74.92Z"/>
+      <path d="M2059.51,1026.31c.73,33.66-49.79,62.31-112.28,63.67l-198.31,4.31c-62.48,1.36-114.21-25.07-114.94-58.72-.73-33.66,49.79-62.31,112.28-63.67l198.31-4.31c62.48-1.36,114.21,25.07,114.94,58.72Z"/>
+      <path d="M2574.24,1021.09c1.56,33.63-48.25,63.51-110.68,66.41l-198,9.18c-62.43,2.89-114.79-22.25-116.35-55.88-1.56-33.63,48.25-63.51,110.68-66.41l198-9.18c62.43-2.89,114.79,22.25,116.35,55.88Z"/>
+      <path d="M514.69,1373.45c-1.41,33.64-53.66,59.01-116.1,56.39l-198.27-8.32c-62.44-2.62-112.38-32.29-110.97-65.92,1.41-33.64,53.66-59.01,116.1-56.39l198.27,8.32c62.44,2.62,112.38,32.29,110.97,65.92Z"/>
+      <path d="M1028.48,1388.13c-3.73,33.46-57.61,55.16-119.72,48.23l-197.18-22.01c-62.11-6.93-109.88-39.98-106.14-73.44,3.73-33.46,57.61-55.16,119.72-48.23l197.18,22.01c62.11,6.93,109.88,39.98,106.14,73.44Z"/>
+      <path d="M1544.55,1354.39c1.6,33.63-48.16,63.58-110.59,66.55l-198.13,9.45c-62.43,2.98-114.82-22.1-116.42-55.73-1.6-33.63,48.16-63.58,110.59-66.55l198.13-9.45c62.43-2.98,114.82,22.1,116.42,55.73Z"/>
+      <path d="M2059.26,1353.2c1.79,33.62-47.8,63.85-110.22,67.17l-198.07,10.56c-62.41,3.33-114.94-21.46-116.73-55.08-1.79-33.62,47.8-63.85,110.22-67.17l198.07-10.56c62.41-3.33,114.94,21.46,116.73,55.08Z"/>
+      <path d="M2572.32,1334.33c4.78,33.33-41.93,67.85-103.8,76.72l-196.21,28.13c-61.87,8.87-116.39-11.14-121.17-44.46-4.78-33.33,41.93-67.85,103.8-76.72l196.21-28.13c61.87-8.87,116.39,11.14,121.17,44.46Z"/>
+      <path d="M297.95,568.19c-6.63,33.02-62.19,49.97-123.47,37.66l-194.47-39.05c-61.28-12.3-105.98-49.39-99.35-82.41,6.63-33.02,62.19-49.97,123.47-37.66l194.47,39.05c61.28,12.3,105.98,49.39,99.35,82.41Z"/>
+      <path d="M816.8,533.69c-1.17,33.66-53.23,59.42-115.69,57.25l-198.14-6.89c-62.46-2.17-112.61-31.49-111.44-65.15,1.17-33.66,53.23-59.42,115.69-57.25l198.14,6.89c62.46,2.17,112.61,31.49,111.44,65.15Z"/>
+      <path d="M1331.43,540.92c-2.32,33.6-55.22,57.57-117.57,53.28l-197.93-13.64c-62.35-4.3-111.47-35.3-109.16-68.9,2.32-33.6,55.22-57.57,117.57-53.28l197.93,13.64c62.35,4.3,111.47,35.3,109.16,68.9Z"/>
+      <path d="M1846.72,533.66c-1.17,33.66-53.23,59.43-115.69,57.26l-198.24-6.88c-62.46-2.17-112.61-31.48-111.44-65.14,1.17-33.66,53.23-59.43,115.69-57.26l198.24,6.88c62.46,2.17,112.61,31.48,111.44,65.14Z"/>
+      <path d="M2359.84,554.74c-4.5,33.38-58.86,53.85-120.8,45.5l-196.67-26.52c-61.94-8.35-108.93-42.5-104.43-75.87,4.5-33.38,58.86-53.85,120.8-45.5l196.67,26.52c61.94,8.35,108.93,42.5,104.43,75.87Z"/>
+      <path d="M2876.61,526.29c0,33.68-51.14,61.23-113.63,61.23h-198.26c-62.5,0-113.63-27.56-113.63-61.23s51.14-61.23,113.63-61.23h198.26c62.5,0,113.63,27.56,113.63,61.23Z"/>
+      <path d="M514.53,709.5c-1.92,33.61-54.55,58.19-116.94,54.62l-198.12-11.33c-62.4-3.57-111.88-33.99-109.95-67.6,1.92-33.61,54.55-58.19,116.94-54.62l198.12,11.33c62.4,3.57,111.88,33.99,109.95,67.6Z"/>
+      <path d="M1028.79,717.96c-3.26,33.51-56.82,55.97-119.03,49.92l-197.47-19.21c-62.21-6.05-110.43-38.42-107.17-71.93,3.26-33.51,56.82-55.97,119.03-49.92l197.47,19.21c62.21,6.05,110.43,38.42,107.17,71.93Z"/>
+      <path d="M1541.58,734.2c-5.83,33.16-60.96,51.43-122.52,40.61l-195.36-34.35c-61.55-10.82-107.15-46.81-101.32-79.97,5.83-33.16,60.96-51.43,122.52-40.61l195.36,34.35c61.55,10.82,107.15,46.81,101.32,79.97Z"/>
+      <path d="M2052.63,643.47c8.52,32.57-33.97,72.16-94.44,87.98l-191.89,50.22c-60.46,15.82-116.91,2.12-125.43-30.45-8.52-32.57,33.97-72.16,94.44-87.98l191.89-50.22c60.46-15.82,116.91-2.12,125.43,30.45Z"/>
+      <path d="M2572.19,666.26c4.92,33.3-41.64,68.03-103.47,77.16l-196.09,28.97c-61.83,9.13-116.44-10.64-121.36-43.95-4.92-33.3,41.64-68.03,103.47-77.16l196.09-28.97c61.83-9.13,116.44,10.64,121.36,43.95Z"/>
+      <path d="M512.24,397.21c-5.29,33.25-60.12,52.42-121.84,42.6l-195.98-31.18c-61.72-9.82-107.89-45.06-102.61-78.31,5.29-33.25,60.12-52.42,121.84-42.6l195.98,31.18c61.72,9.82,107.89,45.06,102.61,78.31Z"/>
+      <path d="M1029.48,375.26c-1.82,33.62-54.37,58.36-116.77,54.98l-198.11-10.72c-62.41-3.38-111.98-33.64-110.16-67.26,1.82-33.62,54.37-58.36,116.77-54.98l198.11,10.72c62.41,3.38,111.98,33.64,110.16,67.26Z"/>
+      <path d="M1542.69,393.64c-4.73,33.33-59.22,53.43-121.1,44.65l-196.39-27.85c-61.88-8.77-108.64-43.22-103.92-76.56,4.73-33.33,59.22-53.43,121.1-44.65l196.39,27.85c61.88,8.77,108.64,43.22,103.92,76.56Z"/>
+      <path d="M2059.27,352.61c1.76,33.62-47.86,63.81-110.27,67.08l-198.08,10.39c-62.41,3.28-114.92-21.55-116.69-55.17-1.76-33.62,47.86-63.81,110.27-67.08l198.08-10.39c62.41-3.28,114.92,21.55,116.69,55.17Z"/>
+      <path d="M2574.47,363.9c-.02,33.67-51.17,61.18-113.67,61.14l-198.21-.12c-62.5-.04-113.62-27.61-113.6-61.28.02-33.67,51.17-61.18,113.67-61.14l198.21.12c62.5.04,113.62,27.61,113.6,61.28Z"/>
+      </g>
+
+      <g id="particles"></g>
+
+      <g id="skin" clip-path="url(#skinClip)">
+        <rect x="0" y="200.3" width="2011.62" height="79.2" fill="#fad7b1"/>
+        <g id="skinFlat" fill="#fad7b1">
+      <path d="M2055.73,196.64v82.84H803.81v-97.74s43.03-50.22,106.49-50.22,135.21,51.34,206.54,51.34c43.71,0,143.83-42.67,200.01-42.67s200.74,56.46,254.09,59.35c53.35,2.89,211.68-65.13,256.43-65.13,62.48,0,216.33,62.04,228.37,62.23Z"/>
+      <path d="M-235.14,196.64v82.84s1251.92,0,1251.92,0v-97.74s-43.03-50.22-106.49-50.22c-63.46,0-177.04,59.35-197.69,62.24-20.65,2.89-152.68-53.57-208.85-53.57s-200.74,11.02-254.09,13.91c-53.35,2.89-211.68-19.69-256.43-19.69-62.48,0-216.33,62.04-228.37,62.23Z"/>
+        </g>
+        <g id="skinWavy" fill="#fad7b1" opacity="0" transform="translate(-2579.4,0)">
+      <path d="M2486.08,216.22c23.83-20.55,38.43-.46,69.9-.46s31.47,10.9,62.94,10.9,31.47,11.01,62.94,11.01,31.47-10.73,62.94-10.73,31.47,10.4,62.94,10.4,31.47-13.58,62.94-13.58,31.47,2.73,62.94,2.73,31.47,1.77,62.94,1.77,31.47,5.49,62.94,5.49,31.47-20.13,62.95-20.13,31.47,4.89,62.94,4.89,31.47-4.15,62.94-4.15,31.47,24.37,62.94,24.37,31.47-27.77,62.94-27.77,31.47,3.35,62.94,3.35,31.47,1.23,62.94,1.23,31.47,4.02,62.94,4.02,31.47-5.76,62.95-5.76,31.47,14.89,62.94,14.89,31.47-12.51,62.94-12.51,31.47-1.64,62.94-1.64,31.47,11.45,62.94,11.45,31.47-8.73,62.94-8.73,31.47,10.08,62.95,10.08,31.47-4.36,62.95-4.36,31.47,15.71,62.95,15.71,31.47-13.02,62.95-13.02,31.47-2.58,62.95-2.58,31.47,8.62,62.95,8.62,31.47-7.56,62.95-7.56,31.48,12.88,62.95,12.88,31.48-17.21,62.95-17.21,38.71-15.62,62.55,4.94c20.55,17.72,30.16,46.77,9.61,64.49-23.83,20.55-40.68-11.96-72.15-11.96-31.47,0-31.47,15.37-62.94,15.37-31.47,0-31.47-2.14-62.94-2.14-31.47,0-31.47-14.8-62.94-14.8-31.47,0-31.47,15.02-62.94,15.02-31.47,0-31.47-18.87-62.94-18.87-31.47,0-31.47,21.04-62.94,21.04-31.47,0-31.47-14.53-62.94-14.53-31.47,0-31.47,5.94-62.94,5.94-31.47,0-31.47.24-62.95.24-31.47,0-31.47-18.85-62.94-18.85-31.47,0-31.47,22.72-62.94,22.72-31.47,0-31.47-22.36-62.94-22.36-31.47,0-31.47,16.56-62.94,16.56-31.47,0-31.47-15.2-62.94-15.2-31.47,0-31.47,19.24-62.94,19.24-31.47,0-31.47-9.76-62.94-9.76-31.47,0-31.47,12.58-62.95,12.58-31.47,0-31.47-21.21-62.94-21.21-31.47,0-31.47,5.6-62.94,5.6-31.47,0-31.47,5.19-62.94,5.19-31.47,0-31.47-14.75-62.94-14.75-31.47,0-31.47,3.66-62.94,3.66-31.47,0-31.47,20.01-62.95,20.01-31.47,0-31.47-22.6-62.95-22.6-31.47,0-31.47,18.88-62.95,18.88-31.47,0-31.47-.11-62.95-.11-31.47,0-31.47-13.41-62.95-13.41-31.47,0-31.47-.14-62.95-.14-31.47,0-31.47.59-62.95.59-31.48,0-31.48,6.46-62.95,6.46-31.48,0-31.48-9.41-62.95-9.41s-31.34,17.37-59.57,3.44c-30.21-14.9-30.9-37.76-10.34-55.48Z"/>
+      <path d="M2532.89,169.91c31.43-22.17,42.98-5.44,81.45-5.44s38.46,12.85,76.93,12.85,38.46-4.29,76.93-4.29,38.47-3.75,76.93-3.75,38.46-3.6,76.93-3.6,38.47,20.49,76.93,20.49,38.47,3.65,76.93,3.65,38.47-11.78,76.93-11.78,38.47-9.12,76.93-9.12,38.47-4.86,76.93-4.86,38.47,22.39,76.93,22.39,38.47-7.85,76.93-7.85,38.47,8.47,76.93,8.47,38.47-11.85,76.93-11.85,38.47.03,76.93.03,38.46-7.15,76.93-7.15,38.46-4.07,76.93-4.07,38.47,14.27,76.93,14.27,38.47-9.18,76.93-9.18,38.47,16.06,76.93,16.06,38.47-8.43,76.94-8.43,38.47.66,76.93.66,38.47,5.16,76.94,5.16,38.47-6.94,76.93-6.94,38.47-6.05,76.94-6.05,38.47,7.96,76.94,7.96,53.4-34.55,84.84-12.38c22.17,15.64,21.62,60.23-.55,75.88-31.43,22.17-45.81-21.11-84.27-21.11-38.46,0-38.46,14.71-76.93,14.71-38.46,0-38.46,3.4-76.93,3.4-38.47,0-38.47,4.92-76.93,4.92-38.46,0-38.46-2.31-76.93-2.31-38.47,0-38.47-8.14-76.93-8.14-38.47,0-38.47-1.82-76.93-1.82-38.47,0-38.47-11.47-76.93-11.47-38.47,0-38.47,19.68-76.93,19.68-38.47,0-38.47.75-76.93.75-38.47,0-38.47-.91-76.93-.91-38.47,0-38.47-14.31-76.93-14.31-38.47,0-38.47,17.48-76.93,17.48-38.47,0-38.47,2.13-76.93,2.13-38.47,0-38.47-23.05-76.93-23.05s-38.46,12.02-76.93,12.02c-38.46,0-38.46-6.31-76.93-6.31-38.47,0-38.47-6.54-76.93-6.54-38.47,0-38.47.47-76.93.47-38.47,0-38.47-1.23-76.93-1.23-38.47,0-38.47,3.05-76.94,3.05-38.47,0-38.47,13.71-76.93,13.71-38.47,0-38.47-16.99-76.94-16.99-38.47,0-38.47.2-76.93.2-38.47,0-38.47,20.5-76.94,20.5-38.47,0-38.47-18.37-76.94-18.37-38.47,0-40.12,20.93-75.4,5.6-30.27-13.15-28.23-41.5-6.05-57.14Z"/>
+        </g>
+      </g>
+
+      <g id="gelGroup">
+        <rect id="gel" x="-60" y="97.47" width="0" height="98.03" rx="49.02" fill="#c9d693"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="steps">
+    <div class="step s1" data-step="0"><div class="n">STEP 1</div><div class="t">塗布</div><div class="d">肌表面に均一に広がる</div></div>
+    <div class="step s2" data-step="1"><div class="n">STEP 2</div><div class="t">浸透</div><div class="d">角層を越えて内部へ届く</div></div>
+    <div class="step s3" data-step="2"><div class="n">STEP 3</div><div class="t">反応</div><div class="d">内側でエネルギーへ変化する</div></div>
+  </div>
+
+  <div class="bar">
+    <button id="play">一時停止</button>
+    <button id="replay">最初から</button>
+    <input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="再生位置">
+    <span class="time" id="time">0.0 / 13.0s</span>
+  </div>
+
+  <p class="note">ループ再生（13秒）。スライダーで任意の位置にスクラブできます。</p>
+</div>
+
+<script>
+(function(){
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const DUR = 13.0;
+  const GREEN = "#c9d693";
+
+  const PARTICLES = [[1006.3, 1126.0, 49.4], [1279.7, 743.6, 49.4], [1715.8, 1114.8, 49.4], [1733.1, 573.7, 49.4], [612.2, 807.3, 49.4], [231.7, 453.8, 49.4], [914.7, 445.1, 49.4], [1114.9, 643.1, 33.0], [485.8, 1021.0, 33.0], [1262.1, 1133.8, 33.0], [381.7, 407.3, 21.5], [98.6, 879.7, 21.5], [389.6, 702.8, 21.5], [805.9, 655.1, 21.5], [1472.4, 397.8, 21.5], [1969.7, 397.8, 21.5], [1963.9, 1205.9, 21.5], [936.0, 945.7, 21.5], [1598.8, 590.1, 21.5], [1522.3, 945.1, 21.5], [1917.0, 858.4, 21.5], [280.1, 1101.2, 49.4]];
+
+  const gel      = document.getElementById("gel");
+  const skinFlat = document.getElementById("skinFlat");
+  const skinWavy = document.getElementById("skinWavy");
+  const layer    = document.getElementById("particles");
+  const steps    = [...document.querySelectorAll(".step")];
+
+  // --- easing -------------------------------------------------------------
+  const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  const seg = (t,a,b) => clamp01((t-a)/(b-a));
+  const outCubic = t => 1 - Math.pow(1-t,3);
+  const inOutCubic = t => t<.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2;
+  const outBack = t => { const c=1.42; return 1 + (c+1)*Math.pow(t-1,3) + c*Math.pow(t-1,2); };
+  const mix = (a,b,t) => a + (b-a)*t;
+
+  // deterministic pseudo-random from an index
+  const rnd = (i,s) => { const v = Math.sin((i+1)*12.9898 + s*78.233) * 43758.5453; return v - Math.floor(v); };
+
+  // --- build particle nodes ----------------------------------------------
+  const items = PARTICLES.map((p,i) => {
+    const [x,y,r] = p;
+    const big = r > 40;
+    const g = document.createElementNS(SVGNS,"g");
+
+    const green = document.createElementNS(SVGNS,"circle");
+    green.setAttribute("r", r); green.setAttribute("fill", GREEN);
+
+    g.appendChild(green);
+
+    let goldWrap = null, gold = null, flash = null;
+    if (big){
+      flash = document.createElementNS(SVGNS,"circle");
+      flash.setAttribute("r", 105.06); flash.setAttribute("fill","url(#flash)");
+      flash.setAttribute("opacity","0");
+      g.appendChild(flash);
+
+      goldWrap = document.createElementNS(SVGNS,"g");
+      goldWrap.setAttribute("opacity","0");
+      goldWrap.style.mixBlendMode = "multiply";
+      gold = document.createElementNS(SVGNS,"circle");
+      gold.setAttribute("r", 105.06); gold.setAttribute("fill","url(#gold)");
+      goldWrap.appendChild(gold);
+      g.appendChild(goldWrap);
+    }
+    layer.appendChild(g);
+
+    // where it slips out from under the surface, and when
+    const order = big ? rnd(i,3)*1.1 : 0.25 + rnd(i,7)*1.5;   // 0 .. ~1.75s stagger
+    return {
+      x, y, r, big, g, green, goldWrap, flash,
+      startX: x + (rnd(i,1)-0.5) * 260,
+      delay: order,
+      goldDelay: big ? rnd(i,5)*0.9 : 0,
+      phase: rnd(i,11) * Math.PI * 2,
+      wob: 2.2 + rnd(i,13) * 1.8,
+      amp: 5 + rnd(i,17) * 9
+    };
+  });
+
+  // --- timeline -----------------------------------------------------------
+  // 0.35-2.3  gel spreads   | 3.0-4.4 gel soaks in, surface opens
+  // 3.6-7.0   particles sink into the dermis
+  // 7.2-9.2   big particles turn golden, small ones are used up
+  // 11.4-13.0 fade back to the start
+  function render(t){
+    // STEP 1 : the gel spreads across the surface
+    const spread = outCubic(seg(t, 0.35, 2.3));
+    const absorb = inOutCubic(seg(t, 3.0, 4.4));
+    const gelW = mix(mix(60, 1091, spread), 1168, absorb);      // relaxes outward as it thins
+    const gelH = mix(98.03, 5, absorb);
+    const gelY = mix(97.47, 214, absorb);                       // sinks into the surface
+    gel.setAttribute("width", gelW.toFixed(2));
+    gel.setAttribute("height", gelH.toFixed(2));
+    gel.setAttribute("y", gelY.toFixed(2));
+    gel.setAttribute("rx", Math.min(49.02, gelH/2).toFixed(2));
+    // stays opaque while it soaks in, then disappears under the surface
+    gel.setAttribute("opacity", ((spread > 0 ? 1 : 0) * (1 - clamp01((absorb - 0.5) / 0.5))).toFixed(3));
+
+    // the surface loosens up as the gel goes in
+    const open = inOutCubic(seg(t, 3.8, 5.2));
+    const close = inOutCubic(seg(t, 11.7, 12.7));
+    const wavy = open * (1 - close);
+    skinWavy.setAttribute("opacity", wavy.toFixed(3));
+    // the flat surface only steps back once the new texture has taken over,
+    // so the band never washes out mid-crossfade
+    skinFlat.setAttribute("opacity", (1 - clamp01((wavy - 0.6) / 0.4)).toFixed(3));
+
+    // STEP 2 / 3 : particles
+    const fadeOut = inOutCubic(seg(t, 11.4, 12.6));
+    for (const it of items){
+      const t0 = 3.6 + it.delay;
+      const sink = outCubic(seg(t, t0, t0 + 1.9));
+      if (sink <= 0){ it.g.setAttribute("opacity","0"); continue; }
+
+      const appear = clamp01((t - t0) / 0.35);
+      const settled = clamp01((t - (t0 + 1.9)) / 0.6);
+      const wob = it.amp * settled;
+
+      const px = mix(it.startX, it.x, inOutCubic(sink)) + Math.sin(t * it.wob + it.phase) * wob;
+      const py = mix(238, it.y, sink) + Math.cos(t * it.wob * 0.75 + it.phase) * wob * 0.7;
+      const scale = mix(0.3, 1, outBack(clamp01(sink * 1.05)));
+
+      it.g.setAttribute("transform", `translate(${px.toFixed(2)},${py.toFixed(2)}) scale(${scale.toFixed(3)})`);
+
+      if (it.big){
+        const g0 = 7.2 + it.goldDelay;
+        const turn = inOutCubic(seg(t, g0, g0 + 0.85));
+        it.green.setAttribute("opacity", (appear * (1 - turn)).toFixed(3));
+        // gold grows from the green particle's size to its full size
+        const gs = mix(49.4 / 105.06, 1, outBack(turn));
+        const pulse = 1 + Math.sin(t * 1.9 + it.phase) * 0.022 * turn;
+        it.goldWrap.setAttribute("transform", `scale(${(gs*pulse).toFixed(4)})`);
+        it.goldWrap.setAttribute("opacity", (0.7 * turn * (1 - fadeOut)).toFixed(3));
+        const fl = seg(t, g0 + 0.15, g0 + 0.95);
+        it.flash.setAttribute("opacity", (fl > 0 && fl < 1 ? Math.sin(fl * Math.PI) * 0.55 : 0).toFixed(3));
+        it.flash.setAttribute("transform", `scale(${mix(0.55, 2.1, fl).toFixed(3)})`);
+        it.g.setAttribute("opacity", "1");
+      } else {
+        const used = inOutCubic(seg(t, 7.3 + it.goldDelay, 8.6));
+        it.g.setAttribute("opacity", (appear * (1 - used) * (1 - fadeOut)).toFixed(3));
+      }
+    }
+
+    // step chips
+    const active = t < 3.0 ? 0 : t < 7.2 ? 1 : 2;
+    steps.forEach((el,i) => el.classList.toggle("on", i === active));
+  }
+
+  // --- playback -----------------------------------------------------------
+  let t = 0, playing = true, last = null;
+  const seek = document.getElementById("seek");
+  const timeEl = document.getElementById("time");
+  const playBtn = document.getElementById("play");
+
+  function frame(now){
+    if (last === null) last = now;
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    if (playing){ t = (t + dt) % DUR; sync(); }
+    requestAnimationFrame(frame);
+  }
+  function sync(){
+    render(t);
+    seek.value = Math.round(t / DUR * 1000);
+    timeEl.textContent = t.toFixed(1) + " / " + DUR.toFixed(1) + "s";
+  }
+
+  seek.addEventListener("input", () => { t = seek.value / 1000 * DUR; sync(); });
+  playBtn.addEventListener("click", () => {
+    playing = !playing;
+    playBtn.textContent = playing ? "一時停止" : "再生";
+  });
+  document.getElementById("replay").addEventListener("click", () => {
+    t = 0; playing = true; playBtn.textContent = "一時停止"; sync();
+  });
+
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches){
+    playing = false; playBtn.textContent = "再生"; t = 9.6;
+  }
+  sync();
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>
