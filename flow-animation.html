@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>浸透フロー アニメーション</title>
+<title>浸透フロー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Outfit:wght@400;500;600&display=swap">
 </head>
 <body>
 <style>
@@ -25,11 +28,13 @@
   *{box-sizing:border-box}
   body{
     margin:0; background:var(--bg); color:var(--ink);
-    font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-family:"Noto Sans JP","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,-apple-system,sans-serif;
     line-height:1.6; padding:clamp(16px,4vw,48px) clamp(12px,4vw,48px) 64px;
   }
   .wrap{max-width:1120px;margin:0 auto}
-  h1{font-size:clamp(19px,2.6vw,26px);letter-spacing:.02em;margin:0 0 6px;font-weight:700}
+  h1{font-size:clamp(20px,2.7vw,27px);letter-spacing:.04em;margin:0 0 6px;font-weight:700}
+  .eyebrow{font-family:"Outfit",system-ui,sans-serif;font-size:11px;font-weight:500;letter-spacing:.22em;
+    text-transform:uppercase;color:var(--muted);margin:0 0 10px}
   .sub{color:var(--muted);font-size:14px;margin:0 0 22px}
   .stage{
     background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;
@@ -43,7 +48,8 @@
     opacity:.55;
   }
   .step.on{opacity:1;border-color:color-mix(in srgb,var(--dot) 55%,var(--line));box-shadow:0 6px 18px -12px var(--dot);transform:translateY(-2px)}
-  .step .n{font-size:11px;letter-spacing:.16em;color:var(--muted);display:flex;align-items:center;gap:7px}
+  .step .n{font-family:"Outfit",system-ui,sans-serif;font-size:11px;font-weight:500;letter-spacing:.18em;
+    color:var(--muted);display:flex;align-items:center;gap:7px}
   .step .n::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dot);opacity:.85}
   .step .t{font-size:15px;font-weight:700;margin-top:3px}
   .step .d{font-size:12.5px;color:var(--muted)}
@@ -54,14 +60,16 @@
     border-radius:999px;padding:8px 18px;cursor:pointer;transition:background .2s,border-color .2s;
   }
   button:hover{border-color:var(--muted)}
+  :focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:8px}
   input[type=range]{flex:1;min-width:220px;accent-color:var(--gold);height:22px}
-  .time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;min-width:86px;text-align:right}
+  .time{font-family:"Outfit",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;min-width:86px;text-align:right}
   .note{color:var(--muted);font-size:12.5px;margin-top:18px}
   @media (max-width:640px){ .steps{grid-template-columns:1fr} }
 </style>
 
 <div class="wrap">
-  <h1>浸透フロー アニメーション</h1>
+  <p class="eyebrow">Penetration flow</p>
+  <h1>浸透フロー</h1>
   <p class="sub">添付イラスト（塗布 → 浸透 → 反応）を 1 シーンの連続モーションにしたものです。</p>
 
   <div class="stage">
