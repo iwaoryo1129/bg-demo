@@ -40,7 +40,7 @@
     box-shadow:var(--shadow);
   }
   .stage svg{display:block;width:100%;height:auto}
-  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 0}
+  .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:18px 0 0}
   .step{
     border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--panel);
     transition:border-color .18s ease, box-shadow .18s ease, transform .18s ease, opacity .18s ease;
@@ -53,7 +53,7 @@
   .step .n::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dot);opacity:.9}
   .step .t{font-size:15px;font-weight:700;margin-top:3px}
   .step .d{font-size:12.5px;color:var(--muted)}
-  .s1{--dot:#9ecbe8} .s2{--dot:#3fb3e8} .s3{--dot:#f0a415} .s4{--dot:#c3ccd6}
+  .s1{--dot:#9ecbe8} .s2{--dot:#3fb3e8} .s3{--dot:#f0a415} .s4{--dot:#c3ccd6} .s5{--dot:#f3c7a4}
   .bar{display:flex;align-items:center;gap:14px;margin-top:18px;flex-wrap:wrap}
   button{
     font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);
@@ -65,17 +65,18 @@
   .time{font-family:"Outfit",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--muted);
     font-size:13px;min-width:96px;text-align:right}
   .note{color:var(--muted);font-size:12.5px;margin-top:18px}
-  @media (max-width:720px){ .steps{grid-template-columns:repeat(2,1fr)} }
+  @media (max-width:900px){ .steps{grid-template-columns:repeat(3,1fr)} }
+  @media (max-width:560px){ .steps{grid-template-columns:repeat(2,1fr)} }
 </style>
 
 <div class="wrap">
   <p class="eyebrow">Uptake and clearance</p>
   <h1>浸透・排出フロー</h1>
-  <p class="sub">添付イラスト（塗布 → 浸透 → 結合 → 排出）を 1 シーンの連続モーションにしたものです。</p>
+  <p class="sub">添付イラスト（塗布 → 浸透 → 結合 → 排出 → 整列）を 1 シーンの連続モーションにしたものです。</p>
 
   <div class="stage">
     <svg id="scene" viewBox="0 0 1431.15 1365.98" xmlns="http://www.w3.org/2000/svg" role="img"
-         aria-label="肌の断面図で、塗布された成分が浸透し、内部の粒子と結合して大きくなり、最後に排出されるアニメーション">
+         aria-label="肌の断面図で、塗布された成分が浸透し、内部の粒子と結合して大きくなり、排出されたあと組織が整列するアニメーション">
       <defs>
         <radialGradient id="gold" cx="0.5" cy="0.5" r="0.5">
           <stop offset="0" stop-color="#fff000"/>
@@ -96,6 +97,9 @@
       </defs>
 
       <rect x="0" y="0" width="1431.15" height="1365.98" fill="#ffffff"/>
+
+      <g id="root">
+      <g id="cellsTidy" fill="#fdf3ed"></g>
 
       <g id="cells" fill="#fdf3ed">
       <path d="M49.14,859.88c0,33.68-51.14,61.23-113.63,61.23h-198.35c-62.5,0-113.63-27.56-113.63-61.23s51.14-61.23,113.63-61.23H-64.49c62.5,0,113.63,27.56,113.63,61.23Z"/>
@@ -149,6 +153,7 @@
       </g>
 
       <rect id="gel" x="-178.14" y="97.47" width="0" height="98.03" rx="49.02" fill="#b5d6ed"/>
+      </g>
     </svg>
   </div>
 
@@ -157,31 +162,35 @@
     <div class="step s2"><div class="n">STEP 2</div><div class="t">浸透</div><div class="d">角層を越えて内部へ届く</div></div>
     <div class="step s3"><div class="n">STEP 3</div><div class="t">結合</div><div class="d">内部の粒子を取り込む</div></div>
     <div class="step s4"><div class="n">STEP 4</div><div class="t">排出</div><div class="d">まとめて運び出される</div></div>
+    <div class="step s5"><div class="n">STEP 5</div><div class="t">整列</div><div class="d">組織が整った状態になる</div></div>
   </div>
 
   <div class="bar">
     <button id="play">一時停止</button>
     <button id="replay">最初から</button>
     <input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="再生位置">
-    <span class="time" id="time">0.00 / 6.00s</span>
+    <span class="time" id="time">0.00 / 8.00s</span>
   </div>
 
-  <p class="note">ループ再生（6秒）。スライダーで任意の位置にスクラブできます。</p>
+  <p class="note">ループ再生（8秒）。スライダーで任意の位置にスクラブできます。</p>
 </div>
 
 <script>
 (function(){
   const SVGNS = "http://www.w3.org/2000/svg";
-  const DUR = 6.0;
+  const DUR = 8.0;
 
   const SPHERES = [{"x0": 505.4, "y0": 724.0, "r0": 105.1, "x1": 580.4, "y1": 764.3, "r1": 137.3, "new": 0}, {"x0": 227.2, "y0": 988.3, "r0": 105.1, "x1": 243.6, "y1": 979.0, "r1": 131.1, "new": 0}, {"x0": 827.7, "y0": 468.5, "r0": 105.1, "x1": 829.4, "y1": 468.5, "r1": 133.0, "new": 0}, {"x0": 1140.8, "y0": 595.2, "r0": 105.1, "x1": 1142.5, "y1": 595.2, "r1": 152.8, "new": 0}, {"x0": 1290.4, "y0": 983.6, "r0": 105.1, "x1": 1170.2, "y1": 1042.8, "r1": 82.4, "new": 0}, {"x0": 722.6, "y0": 996.0, "r0": 105.1, "x1": 813.0, "y1": 1039.3, "r1": 146.5, "new": 0}, {"x0": 183.2, "y0": 517.7, "r0": 105.1, "x1": 185.0, "y1": 517.7, "r1": 131.1, "new": 0}, {"x0": 432.4, "y0": 476.1, "r0": 0, "x1": 432.4, "y1": 476.1, "r1": 82.4, "new": 1}, {"x0": 457.8, "y0": 1097.9, "r0": 0, "x1": 457.8, "y1": 1097.9, "r1": 82.4, "new": 1}, {"x0": 947.6, "y0": 805.0, "r0": 0, "x1": 947.6, "y1": 805.0, "r1": 82.4, "new": 1}];   // {x0,y0,r0 -> x1,y1,r1}, new:1 = only exists after the merge
   const BUBBLES = [{"x": 198.3, "y": 1178.5, "r": 52.5}, {"x": 860.2, "y": 678.7, "r": 52.5}, {"x": 1088.2, "y": 1073.4, "r": 52.5}, {"x": 653.4, "y": 1231.0, "r": 52.5}, {"x": 471.8, "y": 412.6, "r": 52.5}, {"x": 170.7, "y": 788.5, "r": 52.5}, {"x": 1035.7, "y": 878.5, "r": 26.3}, {"x": 1244.6, "y": 415.8, "r": 26.3}, {"x": 687.6, "y": 569.4, "r": 26.3}, {"x": 333.4, "y": 948.2, "r": 26.3}, {"x": 415.3, "y": 1148.8, "r": 26.3}, {"x": 962.0, "y": 1292.2, "r": 26.3}, {"x": 1301.9, "y": 1273.7, "r": 26.3}, {"x": 869.8, "y": 338.0, "r": 26.3}, {"x": 818.7, "y": 794.6, "r": 26.3}, {"x": 852.1, "y": 1127.0, "r": 26.3}, {"x": 790.0, "y": 1318.8, "r": 26.3}, {"x": 665.9, "y": 817.7, "r": 18.4}, {"x": 366.5, "y": 639.0, "r": 18.4}, {"x": 672.5, "y": 430.4, "r": 18.4}, {"x": 1276.0, "y": 700.2, "r": 18.4}, {"x": 511.1, "y": 1033.9, "r": 18.4}, {"x": 1064.7, "y": 366.4, "r": 18.4}, {"x": 221.9, "y": 369.2, "r": 18.4}, {"x": 711.4, "y": 714.1, "r": 18.4}, {"x": 1214.8, "y": 855.9, "r": 18.4}];
+  const CELLS   = [{"cx": -163.7, "cy": 859.9, "h": 122.5}, {"cx": 351.2, "cy": 859.9, "h": 122.5}, {"cx": 866.1, "cy": 859.9, "h": 163.9}, {"cx": 1381.1, "cy": 859.9, "h": 122.5}, {"cx": 1895.9, "cy": 859.9, "h": 122.5}, {"cx": 2410.9, "cy": 859.9, "h": 122.5}, {"cx": -163.7, "cy": 1193.5, "h": 122.5}, {"cx": 351.2, "cy": 1193.5, "h": 155.4}, {"cx": 866.1, "cy": 1193.5, "h": 122.5}, {"cx": 1381.0, "cy": 1193.5, "h": 163.3}, {"cx": 1895.9, "cy": 1193.5, "h": 122.5}, {"cx": 2410.9, "cy": 1193.5, "h": 122.5}, {"cx": 49.0, "cy": 1030.9, "h": 122.4}, {"cx": 564.0, "cy": 1030.9, "h": 122.4}, {"cx": 1079.0, "cy": 1030.9, "h": 149.3}, {"cx": 1593.8, "cy": 1030.9, "h": 122.4}, {"cx": 2108.8, "cy": 1030.9, "h": 122.4}, {"cx": 49.0, "cy": 1364.5, "h": 122.4}, {"cx": 564.0, "cy": 1364.5, "h": 150.2}, {"cx": 1079.0, "cy": 1364.5, "h": 122.4}, {"cx": 1593.8, "cy": 1364.5, "h": 122.4}, {"cx": 2108.8, "cy": 1364.5, "h": 122.4}, {"cx": -163.7, "cy": 526.3, "h": 146.6}, {"cx": 351.2, "cy": 526.3, "h": 151.4}, {"cx": 866.1, "cy": 526.3, "h": 122.5}, {"cx": 1381.1, "cy": 526.3, "h": 122.5}, {"cx": 1895.9, "cy": 526.3, "h": 122.5}, {"cx": 2410.9, "cy": 526.3, "h": 122.5}, {"cx": 49.0, "cy": 697.4, "h": 151.8}, {"cx": 564.0, "cy": 697.3, "h": 185.0}, {"cx": 1079.0, "cy": 697.4, "h": 122.4}, {"cx": 1593.8, "cy": 697.4, "h": 158.6}, {"cx": 2108.8, "cy": 697.4, "h": 122.4}, {"cx": 49.0, "cy": 363.8, "h": 122.4}, {"cx": 564.0, "cy": 363.8, "h": 147.6}, {"cx": 1079.0, "cy": 363.8, "h": 159.2}, {"cx": 1593.8, "cy": 363.8, "h": 122.4}, {"cx": 2108.8, "cy": 363.8, "h": 122.4}];    // one entry per dermis cell, in document order
 
+  const root    = document.getElementById("root");
   const gel     = document.getElementById("gel");
   const band    = document.getElementById("band");
   const crest   = document.getElementById("crest");
   const sLayer  = document.getElementById("spheres");
   const bLayer  = document.getElementById("bubbles");
+  const tidy    = document.getElementById("cellsTidy");
   const steps   = [...document.querySelectorAll(".step")];
 
   // --- easing -------------------------------------------------------------
@@ -228,11 +237,33 @@
       amp: 4 + rnd(i,13) * 8 };
   });
 
-  // --- timeline (6.0s loop) -----------------------------------------------
+  // every cell gets a straightened twin underneath it: the slanted one squashes
+  // onto the row line and fades, leaving the tidy one
+  const ROWS = [...new Set(CELLS.map(c => Math.round(c.cy)))].sort((a,b) => a-b);
+  const cellPaths = [...document.querySelectorAll("#cells path")];
+  const cells = CELLS.map((c,i) => {
+    const r = document.createElementNS(SVGNS,"rect");
+    r.setAttribute("x", (c.cx - 212.8).toFixed(2));
+    r.setAttribute("y", (c.cy - 61.25).toFixed(2));
+    r.setAttribute("width","425.6"); r.setAttribute("height","122.5"); r.setAttribute("rx","61.25");
+    r.setAttribute("opacity","0");
+    tidy.appendChild(r);
+    return { cx: c.cx, cy: c.cy, path: cellPaths[i], tidy: r,
+      flat: Math.min(1, 122.5 / c.h),
+      delay: ROWS.indexOf(Math.round(c.cy)) * 0.10 + rnd(i,15) * 0.07 };
+  });
+
+  // --- timeline (8.0s loop) -----------------------------------------------
   // 0.15-1.05 gel spreads | 1.10-1.70 it soaks in
   // 1.25-2.60 bubbles reach the dermis | 3.10-4.20 they merge, spheres swell
-  // 4.45-5.50 everything is carried out | 5.75-6.00 the starting state returns
-  function render(t){
+  // 4.45-5.50 everything is carried out | 5.65-7.05 the tissue settles into line
+  // 7.45-8.00 the scene dips out and the opening state returns
+  const CUT = 7.78;
+  function render(now){
+    const t = now >= CUT ? 0 : now;              // past the cut, draw the opening frame
+    root.setAttribute("opacity",
+      (1 - inOutCubic(seg(now, 7.45, CUT)) * (1 - inOutCubic(seg(now, CUT, 7.99)))).toFixed(3));
+
     // STEP 1 : the gel spreads across the surface
     const spread = outCubic(seg(t, 0.15, 1.05));
     const absorb = inOutCubic(seg(t, 1.10, 1.70));
@@ -244,30 +275,23 @@
     gel.setAttribute("opacity", ((spread > 0 ? 1 : 0) * (1 - clamp01((absorb - 0.5) / 0.5))).toFixed(3));
 
     // STEP 3 : as the spheres swell the surface layer thickens and smooths out
-    const thick = inOutCubic(seg(t, 3.30, 4.15)) * (1 - inOutCubic(seg(t, 5.72, 5.97)));
+    const thick = inOutCubic(seg(t, 3.30, 4.15));
     const bandY = mix(200.3, 176.34, thick);
     band.setAttribute("y", bandY.toFixed(2));
     band.setAttribute("height", (278.59 - bandY).toFixed(2));
     crest.setAttribute("opacity", (1 - thick).toFixed(3));
 
     // spheres
-    const reset = outCubic(seg(t, 5.75, 5.98));
     for (const s of spheres){
       const grow = inOutCubic(seg(t, s.growAt, s.growAt + 0.75));
       const clear = inCubic(seg(t, s.clearAt, s.clearAt + 0.60));
 
-      let x = mix(s.x0, s.x1, grow), y = mix(s.y0, s.y1, grow);
-      let r = mix(s.r0, s.r1, s.new ? outBack(grow) : grow);
-      let op = (s.new ? clamp01((t - s.growAt) / 0.3) : 1) * (1 - clear);
-      let lift = -150 * clear;
-      let sc = mix(1, 0.15, clear);
+      const x = mix(s.x0, s.x1, grow), y = mix(s.y0, s.y1, grow);
+      const r = mix(s.r0, s.r1, s.new ? outBack(grow) : grow);
+      const op = (s.new ? clamp01((t - s.growAt) / 0.3) : 1) * (1 - clear);
 
-      if (reset > 0 && !s.new){          // loop: the starting spheres come back
-        x = s.x0; y = s.y0; r = s.r0; lift = 0;
-        op = reset; sc = mix(0.8, 1, reset);
-      }
-      s.c.setAttribute("r", Math.max(0.01, r * sc).toFixed(2));
-      s.g.setAttribute("transform", `translate(${x.toFixed(2)},${(y + lift).toFixed(2)})`);
+      s.c.setAttribute("r", Math.max(0.01, r * mix(1, 0.15, clear)).toFixed(2));
+      s.g.setAttribute("transform", `translate(${x.toFixed(2)},${(y - 150 * clear).toFixed(2)})`);
       s.g.setAttribute("opacity", op.toFixed(3));
     }
 
@@ -280,16 +304,25 @@
       const settled = clamp01((t - (t0 + 0.8)) / 0.25) * (1 - merge);
       const wob = b.amp * settled;
 
-      const rest = { x: mix(b.startX, b.x, inOutCubic(sink)), y: mix(250, b.y, sink) };
-      const x = mix(rest.x, b.target.x1, merge) + Math.sin(t * b.wob + b.phase) * wob;
-      const y = mix(rest.y, b.target.y1, merge) + Math.cos(t * b.wob * 0.8 + b.phase) * wob * 0.7;
+      const restX = mix(b.startX, b.x, inOutCubic(sink)), restY = mix(250, b.y, sink);
+      const x = mix(restX, b.target.x1, merge) + Math.sin(t * b.wob + b.phase) * wob;
+      const y = mix(restY, b.target.y1, merge) + Math.cos(t * b.wob * 0.8 + b.phase) * wob * 0.7;
       const sc = mix(mix(0.3, 1, outBack(clamp01(sink * 1.05))), 0.1, merge);
 
       b.g.setAttribute("transform", `translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${sc.toFixed(3)})`);
       b.g.setAttribute("opacity", (0.7 * clamp01((t - t0) / 0.15) * (1 - merge)).toFixed(3));
     }
 
-    const active = t < 1.10 ? 0 : t < 3.05 ? 1 : t < 4.40 ? 2 : 3;
+    // STEP 5 : row by row, the slanted tissue squares up
+    for (const c of cells){
+      const p = inOutCubic(seg(t, 5.65 + c.delay, 5.65 + c.delay + 0.5));
+      c.path.setAttribute("transform",
+        `translate(${c.cx},${c.cy}) scale(1,${mix(1, c.flat, p).toFixed(4)}) translate(${-c.cx},${-c.cy})`);
+      c.path.setAttribute("opacity", (1 - clamp01((p - 0.55) / 0.45)).toFixed(3));
+      c.tidy.setAttribute("opacity", clamp01((p - 0.35) / 0.30).toFixed(3));
+    }
+
+    const active = t < 1.10 ? 0 : t < 3.05 ? 1 : t < 4.40 ? 2 : t < 5.60 ? 3 : 4;
     steps.forEach((el,i) => el.classList.toggle("on", i === active));
   }
 
@@ -322,7 +355,7 @@
   });
 
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches){
-    playing = false; playBtn.textContent = "再生"; t = 4.35;
+    playing = false; playBtn.textContent = "再生"; t = 7.30;
   }
   sync();
   requestAnimationFrame(frame);
